@@ -32,6 +32,11 @@ strict = true
 python_version = "3.12"
 files = ["src", "tests"]
 
+# Heavy ML libs ship no type stubs; stages that use them import lazily behind the extras.
+[[tool.mypy.overrides]]
+module = ["sentence_transformers.*", "coremltools.*", "torch.*", "transformers.*"]
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]

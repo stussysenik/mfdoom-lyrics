@@ -1,0 +1,12 @@
+# Python
+__pycache__/
+*.pyc
+.mypy_cache/
+.pytest_cache/
+.venv/
+
+# NOTE: etl/cache/ is intentionally tracked — it is the deterministic fetch corpus
+# that lets CI rebuild a byte-identical doom.db offline (INV-7). Do not ignore it.
+
+# macOS
+.DS_Store

@@ -27,10 +27,27 @@ current state, not the final state.
       per-album lyric-coverage floor drops instrumental beat-tapes / remix EPs, and
       LRCLIB-confirmed instrumentals leave the coverage denominator. Recordings are
       deduped to their earliest release (track.id must be unique).
-- [ ] 1.4 **G3 — Analysis, embeddings, pack, encoder.** ETL stages 3–6 (`AUDIO_DIR`
+- [x] 1.4 **G3 — Analysis, embeddings, pack, encoder.** ETL stages 3–6 (`AUDIO_DIR`
       analysis, MiniLM line embeddings, deterministic pack, Core ML encoder export with
       cosine-parity ≥0.999 assertion). Verify: pack twice → identical `dataset_sha256`;
       `dist/doom.db`, `manifest.json`, `QueryEncoder.mlpackage` exist; pytest green.
+      DONE (2026-07-06, audio-free path): stages 4–6 green. `embed_lines` (MiniLM
+      all-MiniLM-L6-v2, CPU-pinned for determinism) embedded all 13,335 lyric lines →
+      `line_embedding` (count == `lyric_line`, each 1536 B / L2-norm 1.0). Pack ran twice
+      byte-identical: `dataset_sha256=918847e6…` (differs from G2's a35cfcad because
+      embeddings now enter `content_hash` — expected). `dist/manifest.json` is the INV-7
+      receipt; `QueryEncoder.mlpackage` + WordPiece `vocab.txt` (30,522 tokens) exported
+      via coremltools with worst cosine parity **0.999535 ≥ 0.999** on a fixed probe set.
+      66 pytest + mypy --strict green. One coremltools gap patched: newer transformers'
+      mask builder emits a scalar `Tensor.new_ones((), bool)` op coreml 9 lacks — registered
+      a converter for it (`encoder._register_new_ones`). Stage 6 is a separate entrypoint
+      (`python -m doomsday_etl.encoder`) so the deterministic data pack never depends on the
+      model-conversion toolchain.
+      DEFERRED — stage 3 (analysis): `AUDIO_DIR` is unpopulated (no local audio here), so
+      `audio_features`/`feature_frame` ship empty. This is the accepted graceful degradation
+      (design §analysis / INV-3): the album-telemetry view renders nothing, every other path
+      (browse, FTS, semantic search, lyric-jump) is fully served. Runnable later against local
+      audio with no schema or code change to stages 4–6.
 - [ ] 1.5 **G4 — Core kernel.** SQLDelight read-only access, `SearchEngine` (hybrid
       cosine + FTS5), `PlaybackPort`/`QueryEncoderPort`, sealed-state FSMs + reducers,
       `RetryPolicy`. Verify: `./gradlew :core:check` green with reducer unit tests and

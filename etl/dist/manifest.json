@@ -1,0 +1,18 @@
+{
+  "counts": {
+    "albums": 28,
+    "artists": 9,
+    "line_embeddings": 13335,
+    "tracks": 355,
+    "tracks_with_lyrics": 235
+  },
+  "coverage": {
+    "lyric_bearing_tracks": 255,
+    "lyrics_frac": 0.9216,
+    "synced_frac": 0.6431,
+    "with_lyrics": 235,
+    "with_synced": 164
+  },
+  "dataset_sha256": "918847e6fca7b30ef60c1c82710205b1a0c7a70656bcd5f17de92ebe6ea61f9b",
+  "schema_version": 1
+}

@@ -1,0 +1,132 @@
+-- Mirror of etl/schema.sql (schema_version = 1). This file is the SQLDelight-side
+-- contract; it MUST stay byte-equivalent in structure to etl/schema.sql. The shipped
+-- doom.db is built by etl/ against schema.sql and opened read-only here (INV-4).
+
+CREATE TABLE artist(
+    id         TEXT PRIMARY KEY NOT NULL,
+    name       TEXT NOT NULL,
+    sort_order INTEGER NOT NULL,
+    has_lyrics INTEGER NOT NULL
+);
+
+CREATE TABLE album(
+    id        TEXT PRIMARY KEY NOT NULL,
+    artist_id TEXT NOT NULL,
+    title     TEXT NOT NULL,
+    year      INTEGER,
+    cover_url TEXT,
+    kind      TEXT NOT NULL
+);
+
+CREATE TABLE track(
+    id             TEXT PRIMARY KEY NOT NULL,
+    album_id       TEXT NOT NULL,
+    title          TEXT NOT NULL,
+    position       INTEGER NOT NULL,
+    duration_ms    INTEGER,
+    isrc           TEXT,
+    apple_music_id TEXT,
+    local_file     TEXT
+);
+
+CREATE TABLE lyric_line(
+    id         INTEGER PRIMARY KEY NOT NULL,
+    track_id   TEXT NOT NULL,
+    line_index INTEGER NOT NULL,
+    t_start_ms INTEGER,
+    t_end_ms   INTEGER,
+    text       TEXT NOT NULL
+);
+
+-- External-content fts5, exactly as etl/schema.sql. SQLDelight can CREATE it, but its 2.0.2
+-- interface generator stack-overflows generating a typed `MATCH` query result — so the MATCH
+-- (and fts population) run through the raw SqlDriver in SearchEngine / the test fixture, never
+-- as a generated .sq query. No schema divergence; only the query mechanism differs.
+CREATE VIRTUAL TABLE lyric_fts USING fts5(text, content=lyric_line, content_rowid=id);
+
+CREATE TABLE line_embedding(
+    line_id INTEGER PRIMARY KEY NOT NULL,
+    vec     BLOB NOT NULL
+);
+
+CREATE TABLE audio_features(
+    track_id               TEXT PRIMARY KEY NOT NULL,
+    bpm                    REAL,
+    key                    TEXT,
+    scale                  TEXT,
+    loudness_lufs          REAL,
+    energy_mean            REAL,
+    energy_std             REAL,
+    onset_rate             REAL,
+    spectral_centroid_mean REAL
+);
+
+CREATE TABLE feature_frame(
+    track_id          TEXT NOT NULL,
+    t_ms              INTEGER NOT NULL,
+    energy            REAL NOT NULL,
+    spectral_centroid REAL,
+    PRIMARY KEY(track_id, t_ms)
+);
+
+CREATE TABLE meta(
+    key   TEXT PRIMARY KEY NOT NULL,
+    value TEXT NOT NULL
+);
+
+CREATE INDEX idx_album_artist ON album(artist_id, year);
+CREATE INDEX idx_track_album  ON track(album_id, position);
+CREATE INDEX idx_line_track   ON lyric_line(track_id, line_index);
+CREATE INDEX idx_frame_track  ON feature_frame(track_id, t_ms);
+
+-- ─── Browse (library-browse) ─────────────────────────────────────────────────
+artists:
+SELECT * FROM artist ORDER BY sort_order;
+
+albumsForArtist:
+SELECT * FROM album WHERE artist_id = ? ORDER BY year, title;
+
+tracksForAlbum:
+SELECT * FROM track WHERE album_id = ? ORDER BY position;
+
+trackById:
+SELECT * FROM track WHERE id = ?;
+
+albumTrackIdsFrom:
+SELECT id FROM track WHERE album_id = ? AND position >= ? ORDER BY position;
+
+-- ─── Search (lyric-search) ───────────────────────────────────────────────────
+-- All line vectors, loaded once into a flat FloatArray for brute-force cosine.
+allLineVectors:
+SELECT le.line_id, ll.track_id, ll.t_start_ms, ll.text, le.vec
+FROM line_embedding le
+JOIN lyric_line ll ON ll.id = le.line_id;
+
+lineById:
+SELECT ll.id, ll.track_id, ll.t_start_ms, ll.text
+FROM lyric_line ll WHERE ll.id = ?;
+
+-- ─── Dataset open / meta ─────────────────────────────────────────────────────
+metaValue:
+SELECT value FROM meta WHERE key = ?;
+
+-- Fixture-only inserts (used by jvm tests to build a synthetic doom.db).
+insertArtist:
+INSERT INTO artist(id, name, sort_order, has_lyrics) VALUES (?, ?, ?, ?);
+
+insertAlbum:
+INSERT INTO album(id, artist_id, title, year, cover_url, kind) VALUES (?, ?, ?, ?, ?, ?);
+
+insertTrack:
+INSERT INTO track(id, album_id, title, position, duration_ms, isrc, apple_music_id, local_file)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+insertLine:
+INSERT INTO lyric_line(id, track_id, line_index, t_start_ms, t_end_ms, text)
+VALUES (?, ?, ?, ?, ?, ?);
+
+insertEmbedding:
+INSERT INTO line_embedding(line_id, vec) VALUES (?, ?);
+
+insertMeta:
+INSERT INTO meta(key, value) VALUES (?, ?);

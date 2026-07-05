@@ -8,5 +8,18 @@ __pycache__/
 # NOTE: etl/cache/ is intentionally tracked — it is the deterministic fetch corpus
 # that lets CI rebuild a byte-identical doom.db offline (INV-7). Do not ignore it.
 
+# Gradle / Kotlin Multiplatform build outputs
+.gradle/
+.kotlin/
+build/
+core/build/
+local.properties
+
+# Xcode / SwiftUI
+apps/ios/**/xcuserdata/
+apps/ios/**/*.xcuserstate
+apps/ios/**/DerivedData/
+apps/ios/build/
+
 # macOS
 .DS_Store

@@ -48,11 +48,21 @@ current state, not the final state.
       (design §analysis / INV-3): the album-telemetry view renders nothing, every other path
       (browse, FTS, semantic search, lyric-jump) is fully served. Runnable later against local
       audio with no schema or code change to stages 4–6.
-- [ ] 1.5 **G4 — Core kernel.** SQLDelight read-only access, `SearchEngine` (hybrid
+- [x] 1.5 **G4 — Core kernel.** SQLDelight read-only access, `SearchEngine` (hybrid
       cosine + FTS5), `PlaybackPort`/`QueryEncoderPort`, sealed-state FSMs + reducers,
       `RetryPolicy`. Verify: `./gradlew :core:check` green with reducer unit tests and
       a search test against a fixture doom.db proving a known line returns its
       `(trackId, tStartMs)`.
+      DONE (2026-07-06): `./gradlew :core:check` BUILD SUCCESSFUL — jvmTest 12 green,
+      iosArm64 + iosSimulatorArm64 klibs compile (konan toolchain fetched). Onion-middle:
+      Model (TrackRef/LyricHit/HitSource/PlaybackError/LoadResult), RetryPolicy, ports
+      (PlaybackPort + QueryEncoderPort), four sealed-state FSMs with pure reducers
+      (Dataset/Search/PlaybackSession+queue/Auth), SearchEngine (brute-force cosine + FTS5
+      MATCH), SQLDelight Dataset opened read-only (mode=ro&immutable=1 → INV-4). Headline
+      search test: a known line returns its (trackId, tStartMs), exact phrase pins above
+      semantic, unsynced hit is non-jumpable, browse hierarchy reads a fixture db off the
+      shipped schema. Snag handled: SQLDelight 2.0.2 codegen stack-overflowed on the async
+      driver path — pinned to the sync/blocking generation to sidestep it.
 - [ ] 1.6 **G5 — Browse UI.** SwiftUI personas → albums → tracks from bundled doom.db,
       artwork via `cover_url`. Verify: `xcodebuild test` green including a UI test that
       deep-navigates to a Madvillainy track row.

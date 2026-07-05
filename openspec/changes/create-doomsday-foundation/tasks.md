@@ -92,3 +92,31 @@ current state, not the final state.
       — documented, since CI cannot), album telemetry view rendering `feature_frame`
       curves. Verify: `xcodebuild test` green; **full INV-1..INV-10 check-run recorded
       in the PR description with each command and its output**.
+      IN PROGRESS (2026-07-06):
+      - DONE: `MusicKitPlaybackAdapter` written + compiles (simulator SDK) — conforms to the
+        Kotlin `PlaybackPort` (second vendor, zero core change → INV-1/2), ISRC → appleMusicId
+        → title+artist resolution, auth via `MusicAuthorization` + `MusicSubscription` mapped
+        onto the core `AuthState` FSM. Device-only at runtime (no CI verify possible).
+        `NSAppleMusicUsageDescription` added to project.yml. `flowdeck build` green.
+      - REMAINING:
+        (a) One compiler warning to resolve: `MusicKitPlaybackAdapter` @MainActor conformance
+            to `PlaybackPort` "crosses into main-actor-isolated code" (error under Swift 6). The
+            local adapter (`LocalFilePlaybackAdapter`) is NOT @MainActor and is fine; align
+            MusicKit the same way (drop @MainActor, hop to main only where needed) OR gate.
+            Also PlaybackStore.swift:48 warning: prefer async `load` over completionHandler.
+        (b) Wire MusicKit into the app as a selectable adapter behind an AuthState UI (the FSM
+            renders Determining/Authorized/Denied/Unavailable with a recovery action). Today
+            PlaybackStore hardcodes the local adapter — introduce an adapter choice.
+        (c) Telemetry: build the REAL rendering path — Dataset queries for `audio_features` +
+            `feature_frame`, an album picker, per-track feature strip + 1 Hz energy curve
+            (pure Canvas/Path scaling). It renders the empty state now (stage-3 deferred) but
+            the code must exist and read the tables. `TelemetryView` is currently only the
+            empty-state placeholder.
+        (d) Doctrine pass: run INV-1..INV-10 checks (see openspec/project.md) and record each
+            command + output in the PR description. Known watch-items: INV-4 iOS runtime read-
+            only (currently the DB is copied to Application Support and never written — the
+            mechanical check passes via core's JVM `immutable=1`; consider a genuinely read-only
+            iOS open), and INV-5 (`rg -il "urlsession|sqlite|fts5" apps/ios/**/Views/` — AsyncImage
+            uses no literal URLSession, should pass).
+        (e) Final: `cd etl && uv run pytest` + `./gradlew :core:check` + `flowdeck test` all green
+            together (INV-8), then archive the change.

@@ -34,6 +34,8 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_CFBundleDisplayName: Doomsday
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        # MusicKit (G7) authorization prompt copy.
+        INFOPLIST_KEY_NSAppleMusicUsageDescription: Doomsday plays MF DOOM tracks from your Apple Music library.
         # Link the KMP framework produced by the pre-build gradle script (search path
         # points at the per-config/sdk copy embedAndSign leaves behind). Embedding itself
         # is done by that gradle task, so the framework is NOT an Xcode-embedded dependency.

@@ -63,15 +63,30 @@ current state, not the final state.
       semantic, unsynced hit is non-jumpable, browse hierarchy reads a fixture db off the
       shipped schema. Snag handled: SQLDelight 2.0.2 codegen stack-overflowed on the async
       driver path — pinned to the sync/blocking generation to sidestep it.
-- [ ] 1.6 **G5 — Browse UI.** SwiftUI personas → albums → tracks from bundled doom.db,
+- [x] 1.6 **G5 — Browse UI.** SwiftUI personas → albums → tracks from bundled doom.db,
       artwork via `cover_url`. Verify: `xcodebuild test` green including a UI test that
       deep-navigates to a Madvillainy track row.
-- [ ] 1.7 **G6 — Lyric-jump E2E (the headline).** `LocalFilePlaybackAdapter` +
+      DONE (2026-07-06): apps/ios scaffolded via xcodegen (project.yml = source of truth);
+      core exports the DoomsdayCore dynamic framework, embedded by KMP's
+      embedAndSignAppleFrameworkForXcode. doom.db + QueryEncoder.mlpackage + vocab.txt bundle
+      as resources; LibraryStore opens the read-only Dataset (copied to Application Support,
+      INV-4) and drives the dataset-open FSM. `flowdeck test` green — BrowseUITests deep-navs
+      Madvillain → Madvillainy → Accordion against the real dataset.
+- [x] 1.7 **G6 — Lyric-jump E2E (the headline).** `LocalFilePlaybackAdapter` +
       `CoreMLQueryEncoder` + search screen + queue. Verify: XCUITest with a bundled
       test-fixture audio file: type a paraphrase of a known line → tap top hit →
       assert `PlaybackState.Playing` with `positionMs` within ±1500 ms of the line's
       `t_start_ms`. This test is the product; it must run in CI simulator with no
       accounts.
+      DONE (2026-07-06): `flowdeck test` green — LyricJumpUITests types the paraphrase
+      "running out of time as the clock speeds up" (shares almost no words with the target,
+      so it exercises semantic search, not FTS), taps the top hit (the real Swift WordPiece
+      + MiniLM Core ML encoder reproduces the catalog ranking — top hit is Accordion's
+      "Living off borrowed time, the clock tick faster"), and playback jumps to 18,810 ms
+      = 19,110 − 300 padding, inside ±1500 of the line's t_start_ms. Fixture audio is a
+      silent WAV seeded by the app under a launch arg (no catalog audio committed, INV-9);
+      the real load → seek(.zero tolerance) → play path runs. Encoder parity confirmed
+      offline against the ETL MiniLM before wiring the test to a specific paraphrase.
 - [ ] 1.8 **G7 — MusicKit adapter + telemetry + doctrine pass.** `MusicKitPlaybackAdapter`
       (ISRC-first resolution, auth FSM; manual verification on device with subscription
       — documented, since CI cannot), album telemetry view rendering `feature_frame`

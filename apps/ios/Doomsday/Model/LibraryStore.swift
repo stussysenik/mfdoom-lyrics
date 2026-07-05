@@ -8,7 +8,14 @@ final class LibraryStore: ObservableObject {
     @Published private(set) var state: DatasetState = DatasetStateOpening()
     @Published private(set) var artists: [Artist] = []
 
+    /// trackId → title, for labelling search hits. Empty until the dataset opens.
+    private(set) var trackTitles: [String: String] = [:]
+
+    func title(forTrack id: String) -> String { trackTitles[id] ?? "" }
+
     private(set) var dataset: Dataset?
+    /// Built once at open (loads every line vector into a flat array); shared by search.
+    private(set) var searchEngine: SearchEngine?
 
     /// Opens the bundled dataset once. The app bundle is read-only, so the packed
     /// `doom.db` is copied to Application Support and opened there — never mutated (INV-4).
@@ -23,6 +30,8 @@ final class LibraryStore: ObservableObject {
             }
             dataset = ds
             artists = ds.artists()
+            trackTitles = ds.trackTitles()
+            searchEngine = ds.searchEngine()
             state = DatasetStateKt.reduce(state: state, event: DatasetEventOpened(schemaVersion: version, datasetSha256: sha))
         } catch {
             state = DatasetStateKt.reduce(state: state, event: DatasetEventFailed(reason: .missing))

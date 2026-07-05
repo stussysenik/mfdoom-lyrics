@@ -9,7 +9,7 @@ struct RootView: View {
     var body: some View {
         switch library.state {
         case is DatasetStateReady:
-            LibraryView()
+            MainView()
         case let failed as DatasetStateFailed:
             DatasetFailureView(reason: failed.reason)
         default:

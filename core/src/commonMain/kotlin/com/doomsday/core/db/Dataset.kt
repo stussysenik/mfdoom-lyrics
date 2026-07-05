@@ -1,6 +1,7 @@
 package com.doomsday.core.db
 
 import app.cash.sqldelight.db.SqlDriver
+import com.doomsday.core.TrackRef
 import com.doomsday.core.search.SearchEngine
 
 /**
@@ -18,6 +19,33 @@ class Dataset(private val driver: SqlDriver) {
     fun artists() = q.artists().executeAsList()
     fun albums(artistId: String) = q.albumsForArtist(artistId).executeAsList()
     fun tracks(albumId: String) = q.tracksForAlbum(albumId).executeAsList()
+
+    /**
+     * The play queue a lyric-jump enqueues: the hit's album from that track onward, as
+     * vendor-neutral [TrackRef]s (playback spec — Jump enqueues context). Core owns this
+     * hit→queue mapping so no adapter or view re-derives it from raw rows.
+     */
+    fun playQueueFrom(trackId: String): List<TrackRef> {
+        val track = q.trackById(trackId).executeAsOneOrNull() ?: return emptyList()
+        val album = q.albumById(track.album_id).executeAsOneOrNull()
+        val artistName = album?.let { q.artistById(it.artist_id).executeAsOneOrNull()?.name }.orEmpty()
+        return q.tracksForAlbum(track.album_id).executeAsList()
+            .filter { it.position >= track.position }
+            .map {
+                TrackRef(
+                    trackId = it.id,
+                    title = it.title,
+                    artistName = artistName,
+                    isrc = it.isrc,
+                    appleMusicId = it.apple_music_id,
+                    localFile = it.local_file,
+                )
+            }
+    }
+
+    /** trackId → title, for labelling search hits without a per-hit round trip. */
+    fun trackTitles(): Map<String, String> =
+        q.allTrackTitles().executeAsList().associate { it.id to it.title }
 
     /** Build the in-memory hybrid search engine (loads every line vector once). */
     fun searchEngine(): SearchEngine = SearchEngine.build(db, driver)

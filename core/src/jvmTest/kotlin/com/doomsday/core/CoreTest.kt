@@ -118,6 +118,15 @@ class DatasetBrowseTest {
         assertEquals(listOf("Madvillainy"), ds.albums("a1").map { it.title })
         assertEquals(listOf("Accordion", "Meat Grinder"), ds.tracks("al1").map { it.title })
     }
+
+    @Test fun playQueueFromEnqueuesAlbumOnwardWithArtist() {
+        val ds = Dataset(fixtureDriver())
+        val queue = ds.playQueueFrom("t1")   // hit on the album's first track
+        assertEquals(listOf("t1", "t2"), queue.map { it.trackId })
+        assertEquals("MF DOOM", queue.first().artistName)
+        // A hit on the second track enqueues only from there onward.
+        assertEquals(listOf("t2"), ds.playQueueFrom("t2").map { it.trackId })
+    }
 }
 
 // ─── FSM reducers ────────────────────────────────────────────────────────────

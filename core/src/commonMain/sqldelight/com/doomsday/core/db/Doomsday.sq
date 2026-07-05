@@ -92,6 +92,15 @@ SELECT * FROM track WHERE album_id = ? ORDER BY position;
 trackById:
 SELECT * FROM track WHERE id = ?;
 
+albumById:
+SELECT * FROM album WHERE id = ?;
+
+artistById:
+SELECT * FROM artist WHERE id = ?;
+
+allTrackTitles:
+SELECT id, title FROM track;
+
 albumTrackIdsFrom:
 SELECT id FROM track WHERE album_id = ? AND position >= ? ORDER BY position;
 

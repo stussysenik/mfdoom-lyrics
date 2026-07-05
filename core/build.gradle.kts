@@ -11,8 +11,15 @@ kotlin {
         @OptIn(ExperimentalKotlinGradlePluginApi::class)
         compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
     }
-    iosArm64()
-    iosSimulatorArm64()
+    listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
+        // Dynamic framework consumed directly by apps/ios via the KMP-provided
+        // `embedAndSignAppleFrameworkForXcode` task (no CocoaPods). One baseName across
+        // targets so the Swift `import DoomsdayCore` resolves on device and simulator.
+        target.binaries.framework {
+            baseName = "DoomsdayCore"
+            isStatic = false
+        }
+    }
 
     sourceSets {
         commonMain.dependencies {

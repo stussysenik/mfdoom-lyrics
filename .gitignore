@@ -15,7 +15,8 @@ build/
 core/build/
 local.properties
 
-# Xcode / SwiftUI
+# Xcode / SwiftUI — Doomsday.xcodeproj is generated from project.yml by `xcodegen generate`
+apps/ios/Doomsday.xcodeproj/
 apps/ios/**/xcuserdata/
 apps/ios/**/*.xcuserstate
 apps/ios/**/DerivedData/

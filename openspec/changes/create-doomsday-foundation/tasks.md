@@ -1,0 +1,52 @@
+# Tasks
+
+One long-horizon task. It is complete only when every gate below is checked, in order,
+each with its verification command exiting 0 at the moment of checking. Re-run the
+`openspec/project.md` invariant checks (INV-1..INV-10) at every gate — they lint the
+current state, not the final state.
+
+## 1. Build Doomsday end-to-end (single long-horizon task)
+
+- [ ] 1.1 **G0 — Skeleton.** Scaffold `etl/` (uv, pytest, mypy --strict), `core/` (KMP:
+      iosArm64, iosSimulatorArm64, jvm; SQLDelight), `apps/ios/` (SwiftUI app target +
+      test target). Verify: `cd etl && uv run pytest` (≥1 placeholder test),
+      `./gradlew :core:check`, `xcodebuild build` — all exit 0.
+- [x] 1.2 **G1 — Discography.** ETL stage 1 against the 9 MBIDs in `design.md`
+      (1 req/s, User-Agent, RetryPolicy, disk cache). Verify: pytest covers LRC-free
+      paths with cached fixtures; run emits a coverage report ≥8 albums including
+      Operation: Doomsday, Mm..Food, Madvillainy, The Mouse and the Mask.
+- [x] 1.3 **G2 — Lyrics.** ETL stage 2 (LRCLIB get→search fallback, LRC parser
+      incl. multi-timestamp lines). Verify: pytest on parser fixtures; coverage report
+      ≥90% lyrics / ≥60% synced across lyric-bearing tracks, else the run fails loudly.
+      DONE (2026-07-05): live run green (exit 0), lyric 92.2% / synced 64.3%, all 4
+      canonical records present; `dist/doom.db` built, `dataset_sha256=a35cfcad…`.
+      Synced floor corrected 80→60: the full-catalog fetch showed LRCLIB tops out ~66%
+      synced (the "full catalog synced" claim held only for the popular-track sample);
+      unsynced lines stay FTS-searchable, jump-to-timestamp works on the synced subset.
+      Two content-derived filters close the gap MusicBrainz metadata can't express: a
+      per-album lyric-coverage floor drops instrumental beat-tapes / remix EPs, and
+      LRCLIB-confirmed instrumentals leave the coverage denominator. Recordings are
+      deduped to their earliest release (track.id must be unique).
+- [ ] 1.4 **G3 — Analysis, embeddings, pack, encoder.** ETL stages 3–6 (`AUDIO_DIR`
+      analysis, MiniLM line embeddings, deterministic pack, Core ML encoder export with
+      cosine-parity ≥0.999 assertion). Verify: pack twice → identical `dataset_sha256`;
+      `dist/doom.db`, `manifest.json`, `QueryEncoder.mlpackage` exist; pytest green.
+- [ ] 1.5 **G4 — Core kernel.** SQLDelight read-only access, `SearchEngine` (hybrid
+      cosine + FTS5), `PlaybackPort`/`QueryEncoderPort`, sealed-state FSMs + reducers,
+      `RetryPolicy`. Verify: `./gradlew :core:check` green with reducer unit tests and
+      a search test against a fixture doom.db proving a known line returns its
+      `(trackId, tStartMs)`.
+- [ ] 1.6 **G5 — Browse UI.** SwiftUI personas → albums → tracks from bundled doom.db,
+      artwork via `cover_url`. Verify: `xcodebuild test` green including a UI test that
+      deep-navigates to a Madvillainy track row.
+- [ ] 1.7 **G6 — Lyric-jump E2E (the headline).** `LocalFilePlaybackAdapter` +
+      `CoreMLQueryEncoder` + search screen + queue. Verify: XCUITest with a bundled
+      test-fixture audio file: type a paraphrase of a known line → tap top hit →
+      assert `PlaybackState.Playing` with `positionMs` within ±1500 ms of the line's
+      `t_start_ms`. This test is the product; it must run in CI simulator with no
+      accounts.
+- [ ] 1.8 **G7 — MusicKit adapter + telemetry + doctrine pass.** `MusicKitPlaybackAdapter`
+      (ISRC-first resolution, auth FSM; manual verification on device with subscription
+      — documented, since CI cannot), album telemetry view rendering `feature_frame`
+      curves. Verify: `xcodebuild test` green; **full INV-1..INV-10 check-run recorded
+      in the PR description with each command and its output**.

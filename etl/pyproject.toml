@@ -1,0 +1,37 @@
+[project]
+name = "doomsday-etl"
+version = "0.1.0"
+description = "Build-time pipeline producing the Doomsday read-only SQLite kernel (doom.db)."
+requires-python = ">=3.12"
+dependencies = [
+    "httpx>=0.27",
+    "numpy>=2.0",
+]
+
+# Heavy, stage-specific deps are opt-in so G0/G2 never require them.
+[project.optional-dependencies]
+analysis = ["librosa>=0.10"]          # stage 3 fallback (Essentia is a separate native install)
+embed = ["sentence-transformers>=3.0"] # stage 4
+encoder = ["coremltools>=8.0"]         # stage 6
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "mypy>=1.11",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/doomsday_etl"]
+
+[tool.mypy]
+strict = true
+python_version = "3.12"
+files = ["src", "tests"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

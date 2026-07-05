@@ -21,9 +21,9 @@ struct RootView: View {
 private struct OpeningView: View {
     var body: some View {
         VStack(spacing: 16) {
-            ProgressView().tint(Theme.gold)
+            ProgressView().tint(Theme.accent)
             Text("Opening the vault…")
-                .font(Theme.row).foregroundStyle(Theme.dim)
+                .font(Theme.row).foregroundStyle(Theme.faint)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .doomBackground()
@@ -36,11 +36,11 @@ private struct DatasetFailureView: View {
     var body: some View {
         VStack(spacing: 12) {
             Image(systemName: "exclamationmark.triangle")
-                .font(.largeTitle).foregroundStyle(Theme.gold)
+                .font(.largeTitle).foregroundStyle(Theme.accent)
             Text("Dataset unavailable")
-                .font(Theme.title).foregroundStyle(Theme.bone)
+                .font(Theme.title).foregroundStyle(Theme.ink)
             Text(message)
-                .font(.footnote).foregroundStyle(Theme.dim)
+                .font(.footnote).foregroundStyle(Theme.faint)
                 .multilineTextAlignment(.center)
         }
         .padding(32)

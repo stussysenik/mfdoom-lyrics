@@ -8,7 +8,8 @@ struct TracksView: View {
     var body: some View {
         List(library.tracks(in: album), id: \.id) { track in
             TrackRow(track: track)
-                .listRowBackground(Theme.panel)
+                .listRowBackground(Theme.paper)
+                .listRowSeparatorTint(Theme.rule)
                 .accessibilityIdentifier("track-\(track.title)")
         }
         .listStyle(.plain)
@@ -25,13 +26,13 @@ private struct TrackRow: View {
     var body: some View {
         HStack(spacing: 14) {
             Text(String(track.position))
-                .font(.caption.monospacedDigit()).foregroundStyle(Theme.dim)
+                .font(.caption.monospacedDigit()).foregroundStyle(Theme.faint)
                 .frame(width: 22, alignment: .trailing)
-            Text(track.title).font(Theme.row).foregroundStyle(Theme.bone)
+            Text(track.title).font(Theme.row).foregroundStyle(Theme.ink)
             Spacer()
             if let ms = track.duration_ms {
                 Text(formatDuration(ms.int64Value))
-                    .font(.caption.monospacedDigit()).foregroundStyle(Theme.dim)
+                    .font(.caption.monospacedDigit()).foregroundStyle(Theme.faint)
             }
         }
         .padding(.vertical, 4)

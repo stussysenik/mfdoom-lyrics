@@ -15,7 +15,7 @@ struct MainView: View {
             TelemetryView()
                 .tabItem { Label("Telemetry", systemImage: "waveform.path.ecg") }
         }
-        .tint(Theme.gold)
+        .tint(Theme.accent)
         .safeAreaInset(edge: .bottom) {
             if !(playback.playbackState is PlaybackStateIdle) {
                 NowPlayingBar()
@@ -32,10 +32,10 @@ struct NowPlayingBar: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: "opticaldisc").foregroundStyle(Theme.gold)
+            Image(systemName: "circle.dotted").foregroundStyle(Theme.faint)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.footnote.weight(.semibold)).foregroundStyle(Theme.bone).lineLimit(1)
-                Text(status).font(.caption2.monospacedDigit()).foregroundStyle(Theme.dim)
+                Text(title).font(Theme.row.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(1)
+                Text(status).font(Theme.caption).monospacedDigit().foregroundStyle(Theme.faint)
                     // Machine-readable position ("posMs:18810") the lyric-jump test reads.
                     .accessibilityIdentifier("playback-position")
                     .accessibilityLabel("posMs:\(positionMs)")
@@ -43,12 +43,13 @@ struct NowPlayingBar: View {
             Spacer()
             Button(action: playback.togglePlayPause) {
                 Image(systemName: isPlaying ? "pause.fill" : "play.fill")
-                    .font(.title3).foregroundStyle(Theme.bone)
+                    .font(.title3).foregroundStyle(Theme.accent)
             }
             .accessibilityIdentifier("transport-toggle")
         }
-        .padding(.horizontal, 16).padding(.vertical, 10)
-        .background(.ultraThinMaterial)
+        .padding(.horizontal, 16).padding(.vertical, 12)
+        .background(Theme.paper)
+        .hairline(edge: .top)
     }
 
     private var title: String {

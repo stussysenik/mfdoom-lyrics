@@ -8,19 +8,23 @@ struct LibraryView: View {
 
     var body: some View {
         NavigationStack {
-            List(library.artists, id: \.id) { artist in
-                NavigationLink { AlbumsView(artist: artist) } label: {
-                    PersonaRow(artist: artist)
+            VStack(spacing: 0) {
+                ScreenTitle("Personas")
+                List(library.artists, id: \.id) { artist in
+                    NavigationLink { AlbumsView(artist: artist) } label: {
+                        PersonaRow(artist: artist)
+                    }
+                    .listRowBackground(Theme.paper)
+                    .listRowSeparatorTint(Theme.rule)
+                    .accessibilityIdentifier("persona-\(artist.name)")
                 }
-                .listRowBackground(Theme.panel)
-                .accessibilityIdentifier("persona-\(artist.name)")
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
             }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
             .doomBackground()
-            .navigationTitle("Personas")
+            .navigationBarTitleDisplayMode(.inline)
         }
-        .tint(Theme.gold)
+        .tint(Theme.accent)
     }
 }
 
@@ -29,10 +33,10 @@ private struct PersonaRow: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            Image(systemName: artist.has_lyrics == 0 ? "waveform" : "theatermasks.fill")
-                .foregroundStyle(Theme.gold)
+            Image(systemName: artist.has_lyrics == 0 ? "waveform" : "theatermasks")
+                .foregroundStyle(Theme.faint)
                 .frame(width: 28)
-            Text(artist.name).font(Theme.row).foregroundStyle(Theme.bone)
+            Text(artist.name).font(Theme.row).foregroundStyle(Theme.ink)
             Spacer()
         }
         .padding(.vertical, 4)
@@ -48,7 +52,8 @@ struct AlbumsView: View {
             NavigationLink { TracksView(album: album) } label: {
                 AlbumRow(album: album)
             }
-            .listRowBackground(Theme.panel)
+            .listRowBackground(Theme.paper)
+                .listRowSeparatorTint(Theme.rule)
             .accessibilityIdentifier("album-\(album.title)")
         }
         .listStyle(.plain)
@@ -66,9 +71,9 @@ private struct AlbumRow: View {
         HStack(spacing: 14) {
             Artwork(url: album.cover_url)
             VStack(alignment: .leading, spacing: 2) {
-                Text(album.title).font(Theme.row).foregroundStyle(Theme.bone)
+                Text(album.title).font(Theme.row).foregroundStyle(Theme.ink)
                 if let year = album.year {
-                    Text(String(year.int64Value)).font(.caption).foregroundStyle(Theme.dim)
+                    Text(String(year.int64Value)).font(.caption).foregroundStyle(Theme.faint)
                 }
             }
             Spacer()
@@ -87,8 +92,8 @@ struct Artwork: View {
         AsyncImage(url: url.flatMap(URL.init(string:))) { image in
             image.resizable().scaledToFill()
         } placeholder: {
-            Theme.panel.overlay(
-                Image(systemName: "theatermasks").foregroundStyle(Theme.dim))
+            Theme.card.overlay(
+                Image(systemName: "theatermasks").foregroundStyle(Theme.faint))
         }
         .frame(width: side, height: side)
         .clipShape(RoundedRectangle(cornerRadius: 6))

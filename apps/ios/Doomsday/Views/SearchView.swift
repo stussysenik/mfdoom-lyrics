@@ -12,30 +12,30 @@ struct SearchView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
+                ScreenTitle("Search")
                 searchField
                 content
             }
             .doomBackground()
-            .navigationTitle("Search")
+            .navigationBarTitleDisplayMode(.inline)
         }
-        .tint(Theme.gold)
+        .tint(Theme.accent)
     }
 
     private var searchField: some View {
         HStack(spacing: 10) {
-            Image(systemName: "magnifyingglass").foregroundStyle(Theme.dim)
+            Image(systemName: "magnifyingglass").foregroundStyle(Theme.faint)
             TextField("Paraphrase a line…", text: $query)
+                .font(Theme.row)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
-                .foregroundStyle(Theme.bone)
+                .foregroundStyle(Theme.ink)
                 .submitLabel(.search)
                 .onSubmit { search.submit(query) }
                 .accessibilityIdentifier("search-field")
         }
-        .padding(12)
-        .background(Theme.panel)
-        .clipShape(RoundedRectangle(cornerRadius: 10))
-        .padding(16)
+        .padding(.horizontal, 16).padding(.vertical, 14)
+        .hairline(edge: .bottom)
     }
 
     @ViewBuilder private var content: some View {
@@ -54,7 +54,8 @@ struct SearchView: View {
     private var resultsList: some View {
         List(Array(search.results.enumerated()), id: \.offset) { index, hit in
             Button { playback.jump(to: hit) } label: { HitRow(hit: hit, title: library.title(forTrack: hit.trackId)) }
-                .listRowBackground(Theme.panel)
+                .listRowBackground(Theme.paper)
+                .listRowSeparatorTint(Theme.rule)
                 .disabled(!hit.isJumpable)
                 .accessibilityIdentifier("search-hit-\(index)")
         }
@@ -63,12 +64,12 @@ struct SearchView: View {
     }
 
     private var spinner: some View {
-        ProgressView().tint(Theme.gold).frame(maxHeight: .infinity)
+        ProgressView().tint(Theme.accent).frame(maxHeight: .infinity)
     }
 
     private func message(_ text: String) -> some View {
         Text(text)
-            .font(.footnote).foregroundStyle(Theme.dim)
+            .font(.footnote).foregroundStyle(Theme.faint)
             .multilineTextAlignment(.center).padding(32)
             .frame(maxHeight: .infinity)
     }
@@ -81,17 +82,17 @@ private struct HitRow: View {
     var body: some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(hit.text).font(Theme.row).foregroundStyle(Theme.bone).lineLimit(2)
+                Text(hit.text).font(Theme.row).foregroundStyle(Theme.ink).lineLimit(2)
                 HStack(spacing: 6) {
                     if hit.source == HitSource.exact {
-                        Text("EXACT").font(.caption2.bold()).foregroundStyle(Theme.gold)
+                        Text("EXACT").font(.caption2.bold()).foregroundStyle(Theme.accent)
                     }
-                    Text(title).font(.caption).foregroundStyle(Theme.dim).lineLimit(1)
+                    Text(title).font(.caption).foregroundStyle(Theme.faint).lineLimit(1)
                 }
             }
             Spacer()
             Image(systemName: hit.isJumpable ? "arrow.down.forward.circle.fill" : "text.alignleft")
-                .foregroundStyle(hit.isJumpable ? Theme.gold : Theme.dim)
+                .foregroundStyle(hit.isJumpable ? Theme.accent : Theme.faint)
         }
         .padding(.vertical, 4)
     }

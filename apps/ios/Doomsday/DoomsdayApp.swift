@@ -2,9 +2,16 @@ import SwiftUI
 
 @main
 struct DoomsdayApp: App {
-    @StateObject private var library = LibraryStore()
-    @StateObject private var search = SearchStore()
-    @StateObject private var playback = PlaybackStore()
+    @StateObject private var library: LibraryStore
+    @StateObject private var search: SearchStore
+    @StateObject private var playback: PlaybackStore
+
+    init() {
+        _library = StateObject(wrappedValue: LibraryStore())
+        _search = StateObject(wrappedValue: SearchStore())
+        _playback = StateObject(wrappedValue: PlaybackStore())
+        Theme.applyChrome()
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -13,7 +20,7 @@ struct DoomsdayApp: App {
                 .environmentObject(search)
                 .environmentObject(playback)
                 .task { configure() }
-                .preferredColorScheme(.dark)
+                .preferredColorScheme(.light)
         }
     }
 

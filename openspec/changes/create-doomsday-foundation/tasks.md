@@ -87,36 +87,34 @@ current state, not the final state.
       silent WAV seeded by the app under a launch arg (no catalog audio committed, INV-9);
       the real load → seek(.zero tolerance) → play path runs. Encoder parity confirmed
       offline against the ETL MiniLM before wiring the test to a specific paraphrase.
-- [ ] 1.8 **G7 — MusicKit adapter + telemetry + doctrine pass.** `MusicKitPlaybackAdapter`
-      (ISRC-first resolution, auth FSM; manual verification on device with subscription
-      — documented, since CI cannot), album telemetry view rendering `feature_frame`
-      curves. Verify: `xcodebuild test` green; **full INV-1..INV-10 check-run recorded
-      in the PR description with each command and its output**.
-      IN PROGRESS (2026-07-06):
-      - DONE: `MusicKitPlaybackAdapter` written + compiles (simulator SDK) — conforms to the
-        Kotlin `PlaybackPort` (second vendor, zero core change → INV-1/2), ISRC → appleMusicId
-        → title+artist resolution, auth via `MusicAuthorization` + `MusicSubscription` mapped
-        onto the core `AuthState` FSM. Device-only at runtime (no CI verify possible).
-        `NSAppleMusicUsageDescription` added to project.yml. `flowdeck build` green.
-      - REMAINING:
-        (a) One compiler warning to resolve: `MusicKitPlaybackAdapter` @MainActor conformance
-            to `PlaybackPort` "crosses into main-actor-isolated code" (error under Swift 6). The
-            local adapter (`LocalFilePlaybackAdapter`) is NOT @MainActor and is fine; align
-            MusicKit the same way (drop @MainActor, hop to main only where needed) OR gate.
-            Also PlaybackStore.swift:48 warning: prefer async `load` over completionHandler.
-        (b) Wire MusicKit into the app as a selectable adapter behind an AuthState UI (the FSM
-            renders Determining/Authorized/Denied/Unavailable with a recovery action). Today
-            PlaybackStore hardcodes the local adapter — introduce an adapter choice.
-        (c) Telemetry: build the REAL rendering path — Dataset queries for `audio_features` +
-            `feature_frame`, an album picker, per-track feature strip + 1 Hz energy curve
-            (pure Canvas/Path scaling). It renders the empty state now (stage-3 deferred) but
-            the code must exist and read the tables. `TelemetryView` is currently only the
-            empty-state placeholder.
-        (d) Doctrine pass: run INV-1..INV-10 checks (see openspec/project.md) and record each
-            command + output in the PR description. Known watch-items: INV-4 iOS runtime read-
-            only (currently the DB is copied to Application Support and never written — the
-            mechanical check passes via core's JVM `immutable=1`; consider a genuinely read-only
-            iOS open), and INV-5 (`rg -il "urlsession|sqlite|fts5" apps/ios/**/Views/` — AsyncImage
-            uses no literal URLSession, should pass).
-        (e) Final: `cd etl && uv run pytest` + `./gradlew :core:check` + `flowdeck test` all green
-            together (INV-8), then archive the change.
+- [x] 1.8 **G7 — MusicKit adapter + telemetry + doctrine pass.** `MusicKitPlaybackAdapter`
+      (ISRC-first resolution, auth FSM; device-only, documented since CI cannot verify), album
+      telemetry view rendering `audio_features`/`feature_frame`, full INV-1..INV-10 doctrine pass.
+      DONE (2026-07-06):
+      - (a) Warnings→zero. `MusicKitPlaybackAdapter` is no longer `@MainActor` (mirrors the local
+        adapter → satisfies the non-isolated `PlaybackPort`; hops to main only where
+        `ApplicationMusicPlayer` requires it; ticker is a `@MainActor Task` loop, not a `@Sendable`
+        `Timer`). `PlaybackStore.jump` now awaits the bridged async `load`. Clean build: 0 source
+        warnings.
+      - (b) Adapter choice + AuthState UI. `PlaybackStore` owns a `PlaybackSource` (`local`
+        default / `appleMusic`) + published `AuthState`; a new **Source** tab (`SourceView`)
+        renders the picker and the FSM (Determining/Authorized/Denied/Unavailable + a "Try again"
+        recovery). Verified live in the sim: selecting Apple Music drove the real MusicKit
+        `authorize()` → core `AuthState` reducer → **Unavailable** ("No active subscription");
+        default is On-device with no panel. Zero core change (INV-1/2).
+      - (c) Real telemetry. Added read-only `audioFeaturesForTrack`/`featureFramesForTrack`
+        queries → `Dataset.audioFeatures`/`featureFrames`; `TelemetryView` is an album picker +
+        per-track feature strip (`Audio_features`) + 1 Hz energy `Canvas` curve (`feature_frame`).
+        Reads the deferred stage-3 tables and honestly renders "— no analysis" per track (INV-3).
+        Verified live (Operation: Doomsday tracklist).
+      - Headline E2E hardened against flakiness: the test fixture is now 16-bit PCM (a float32 WAV
+        failed AVPlayer preroll -12842, racing the precise seek); `LocalFilePlaybackAdapter.load`
+        gates `Loaded` on `.readyToPlay` so the seek lands deterministically; jump seeks-then-plays.
+        Fixture reseeds unconditionally (stale-format guard). 4 consecutive green runs.
+      - (d) Doctrine pass INV-1..INV-10 — all PASS (see commit body for each command+output):
+        INV-1 core-vendor hits are comments only; INV-4 read-only holds by construction
+        (JVM `immutable=1`, `Dataset` issues no writes; INSERT `.sq` are jvmTest fixtures; OS-level
+        read-only iOS open noted as follow-up); INV-9 "genius" matches only vocab/tokenizer/cache
+        artifacts, zero source. INV-8 combined green below.
+      - (e) INV-8 combined green: `uv run pytest` 66 · `./gradlew :core:check` SUCCESSFUL ·
+        `flowdeck test` 2/2 (×4). Archive follows.

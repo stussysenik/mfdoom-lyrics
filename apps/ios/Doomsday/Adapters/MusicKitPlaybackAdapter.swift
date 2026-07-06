@@ -7,16 +7,18 @@ import DoomsdayCore
 /// Authorization + subscription are modelled as the core `AuthState` FSM, never booleans (INV-6);
 /// no silent fallback — an unresolved track surfaces `Failed(TrackNotInCatalog)` (playback spec).
 ///
+/// The class is deliberately non-isolated so it satisfies the (non-isolated) `PlaybackPort`
+/// requirements exactly like `LocalFilePlaybackAdapter`; `ApplicationMusicPlayer` is `@MainActor`,
+/// so every player touch hops to the main actor explicitly.
+///
 /// Device-only: `ApplicationMusicPlayer` requires a real device signed into an Apple Music
 /// subscription, so this adapter is verified manually on device (documented in the PR), not in
 /// the CI simulator. It exists to prove the port takes a second, entirely different vendor with
 /// zero change to `core/` (INV-1/INV-2).
-@MainActor
 final class MusicKitPlaybackAdapter: PlaybackPort {
-    private let player = ApplicationMusicPlayer.shared
     private let holder = MutablePlaybackState(initial: PlaybackStateIdle())
     private var currentTrack: TrackRef?
-    private var ticker: Timer?
+    private var ticker: Task<Void, Never>?
 
     var onState: ((PlaybackState) -> Void)?
     var onAuth: ((AuthState) -> Void)?
@@ -31,11 +33,10 @@ final class MusicKitPlaybackAdapter: PlaybackPort {
         switch status {
         case .authorized:
             let subscription = try? await MusicSubscription.current
-            if subscription?.canPlayCatalogContent == true {
-                auth = AuthStateKt.reduce(state: auth, event: AuthEventGranted())
-            } else {
-                auth = AuthStateKt.reduce(state: auth, event: AuthEventSubscriptionMissing())
-            }
+            auth = AuthStateKt.reduce(
+                state: auth,
+                event: subscription?.canPlayCatalogContent == true
+                    ? AuthEventGranted() : AuthEventSubscriptionMissing())
         default:
             auth = AuthStateKt.reduce(state: auth, event: AuthEventDenied())
         }
@@ -46,47 +47,52 @@ final class MusicKitPlaybackAdapter: PlaybackPort {
     func load(track: TrackRef, completionHandler: @escaping (LoadResult?, Error?) -> Void) {
         currentTrack = track
         emit(PlaybackStateLoading(track: track))
-        Task {
-            guard await authorize() is AuthStateAuthorized else {
-                fail(track, PlaybackErrorNotAuthorized(), completionHandler)
+        Task { @MainActor in
+            guard await self.authorize() is AuthStateAuthorized else {
+                self.fail(track, PlaybackErrorNotAuthorized(), completionHandler)
                 return
             }
             do {
-                guard let song = try await resolve(track) else {
-                    fail(track, PlaybackErrorTrackNotInCatalog(), completionHandler)
+                guard let song = try await self.resolve(track) else {
+                    self.fail(track, PlaybackErrorTrackNotInCatalog(), completionHandler)
                     return
                 }
+                let player = ApplicationMusicPlayer.shared
                 player.queue = [song]
                 try await player.prepareToPlay()
                 let durationMs = song.duration.map { KotlinLong(value: Int64($0 * 1000)) }
                 completionHandler(LoadResultLoaded(durationMs: durationMs ?? nil), nil)
             } catch {
-                fail(track, PlaybackErrorUnknown(message: error.localizedDescription), completionHandler)
+                self.fail(track, PlaybackErrorUnknown(message: error.localizedDescription), completionHandler)
             }
         }
     }
 
     func play() {
-        Task {
-            try? await player.play()
-            startTicker()
-            if let track = currentTrack {
-                emit(PlaybackStatePlaying(track: track, positionMs: positionMs()))
+        Task { @MainActor in
+            try? await ApplicationMusicPlayer.shared.play()
+            self.startTicker()
+            if let track = self.currentTrack {
+                self.emit(PlaybackStatePlaying(track: track, positionMs: self.positionMs()))
             }
         }
     }
 
     func pause() {
-        player.pause()
-        stopTicker()
-        if let track = currentTrack {
-            emit(PlaybackStatePaused(track: track, positionMs: positionMs()))
+        Task { @MainActor in
+            ApplicationMusicPlayer.shared.pause()
+            self.stopTicker()
+            if let track = self.currentTrack {
+                self.emit(PlaybackStatePaused(track: track, positionMs: self.positionMs()))
+            }
         }
     }
 
     func seek(positionMs: Int64, completionHandler: @escaping (Error?) -> Void) {
-        player.playbackTime = TimeInterval(positionMs) / 1000
-        completionHandler(nil)
+        Task { @MainActor in
+            ApplicationMusicPlayer.shared.playbackTime = TimeInterval(positionMs) / 1000
+            completionHandler(nil)
+        }
     }
 
     // MARK: - Resolution (ISRC → Apple Music id → title+artist)
@@ -108,20 +114,23 @@ final class MusicKitPlaybackAdapter: PlaybackPort {
 
     // MARK: - State plumbing
 
+    @MainActor
     private func startTicker() {
         stopTicker()
-        ticker = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
-            Task { @MainActor in
+        ticker = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 250_000_000)
                 guard let self, let track = self.currentTrack,
-                      self.player.state.playbackStatus == .playing else { return }
+                      ApplicationMusicPlayer.shared.state.playbackStatus == .playing else { continue }
                 self.emit(PlaybackStatePlaying(track: track, positionMs: self.positionMs()))
             }
         }
     }
 
-    private func stopTicker() { ticker?.invalidate(); ticker = nil }
+    private func stopTicker() { ticker?.cancel(); ticker = nil }
 
-    private func positionMs() -> Int64 { Int64(player.playbackTime * 1000) }
+    @MainActor
+    private func positionMs() -> Int64 { Int64(ApplicationMusicPlayer.shared.playbackTime * 1000) }
 
     private func fail(_ track: TrackRef, _ reason: PlaybackError,
                       _ completion: @escaping (LoadResult?, Error?) -> Void) {

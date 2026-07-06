@@ -101,6 +101,15 @@ SELECT * FROM artist WHERE id = ?;
 allTrackTitles:
 SELECT id, title FROM track;
 
+-- ─── Telemetry (musicology) ──────────────────────────────────────────────────
+-- Per-track analysis rows. Stage-3 audio analysis is deferred, so these tables may
+-- be empty (INV-3 graceful degradation); the view reads them and renders honestly.
+audioFeaturesForTrack:
+SELECT * FROM audio_features WHERE track_id = ?;
+
+featureFramesForTrack:
+SELECT t_ms, energy, spectral_centroid FROM feature_frame WHERE track_id = ? ORDER BY t_ms;
+
 albumTrackIdsFrom:
 SELECT id FROM track WHERE album_id = ? AND position >= ? ORDER BY position;
 

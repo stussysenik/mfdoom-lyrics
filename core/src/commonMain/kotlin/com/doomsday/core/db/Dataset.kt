@@ -47,6 +47,17 @@ class Dataset(private val driver: SqlDriver) {
     fun trackTitles(): Map<String, String> =
         q.allTrackTitles().executeAsList().associate { it.id to it.title }
 
+    /**
+     * Per-track audio analysis (musicology). Both are read-only projections over the deferred
+     * stage-3 tables; either may be empty, which the telemetry view renders as an honest empty
+     * state rather than fabricated curves (INV-3).
+     */
+    fun audioFeatures(trackId: String): Audio_features? =
+        q.audioFeaturesForTrack(trackId).executeAsOneOrNull()
+
+    fun featureFrames(trackId: String): List<FeatureFramesForTrack> =
+        q.featureFramesForTrack(trackId).executeAsList()
+
     /** Build the in-memory hybrid search engine (loads every line vector once). */
     fun searchEngine(): SearchEngine = SearchEngine.build(db, driver)
 

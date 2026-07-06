@@ -46,6 +46,14 @@ final class LibraryStore: ObservableObject {
         dataset?.tracks(albumId: album.id) ?? []
     }
 
+    /// Flattened album list, for pickers outside the main browse tree (telemetry).
+    func allAlbums() -> [Album] { artists.flatMap { albums(of: $0) } }
+
+    // MARK: - Telemetry (musicology) — deferred stage-3 tables, may be empty (INV-3)
+
+    func audioFeatures(for track: Track) -> Audio_features? { dataset?.audioFeatures(trackId: track.id) }
+    func featureFrames(for track: Track) -> [FeatureFramesForTrack] { dataset?.featureFrames(trackId: track.id) ?? [] }
+
     // MARK: - Bundle → writable copy
 
     private static func materializeDatabase() throws -> String {

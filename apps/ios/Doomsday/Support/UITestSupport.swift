@@ -16,13 +16,24 @@ enum UITestSupport {
         let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         let dir = docs.appendingPathComponent("audio", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        // Always reseed: a stale file from a prior run (different format/container reuse) would
+        // otherwise persist and defeat the fixture.
         let url = dir.appendingPathComponent("\(trackId).wav")
-        guard !FileManager.default.fileExists(atPath: url.path) else { return }
+        try? FileManager.default.removeItem(at: url)
 
-        // Standard float32 PCM: the buffer must be in the file's *processing* format or
-        // AVAudioFile.write traps in the audio converter.
-        let format = AVAudioFormat(standardFormatWithSampleRate: 44100, channels: 1)!
-        let file = try AVAudioFile(forWriting: url, settings: format.settings)
+        // 16-bit integer PCM: a standard WAV that AVPlayer prerolls to `.readyToPlay`, so a
+        // precise seek lands deterministically (a float32 WAV fails codec preroll (-12842) and
+        // makes the seek race the failure). AVAudioFile always processes in float32, so the
+        // buffer stays float32 and is converted to Int16 on write.
+        let settings: [String: Any] = [
+            AVFormatIDKey: kAudioFormatLinearPCM,
+            AVSampleRateKey: 44100.0,
+            AVNumberOfChannelsKey: 1,
+            AVLinearPCMBitDepthKey: 16,
+            AVLinearPCMIsFloatKey: false,
+            AVLinearPCMIsBigEndianKey: false,
+        ]
+        let file = try AVAudioFile(forWriting: url, settings: settings)
         let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: 44100)!
         buffer.frameLength = 44100  // one second of zero-filled (silent) frames
         for _ in 0..<seconds { try file.write(from: buffer) }

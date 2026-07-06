@@ -14,6 +14,8 @@ struct MainView: View {
                 .tabItem { Label("Search", systemImage: "magnifyingglass") }
             TelemetryView()
                 .tabItem { Label("Telemetry", systemImage: "waveform.path.ecg") }
+            SourceView()
+                .tabItem { Label("Source", systemImage: "dot.radiowaves.left.and.right") }
         }
         .tint(Theme.accent)
         .safeAreaInset(edge: .bottom) {

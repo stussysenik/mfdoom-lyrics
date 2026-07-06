@@ -44,6 +44,20 @@ final class LocalFilePlaybackAdapter: NSObject, PlaybackPort {
         Task {
             do {
                 let seconds = try await item.asset.load(.duration).seconds
+                // Report Loaded only once the item is seekable: a precise (.zero tolerance) seek
+                // on a not-yet-ready item is silently dropped, so the lyric jump would play from
+                // the start. Wait for the status to settle, then surface a real load failure.
+                var waited = 0
+                while item.status == .unknown && waited < 250 {
+                    try await Task.sleep(nanoseconds: 20_000_000); waited += 1
+                }
+                guard item.status == .readyToPlay else {
+                    let reason = item.error.map { PlaybackErrorUnknown(message: $0.localizedDescription) }
+                        ?? PlaybackErrorUnknown(message: "item not ready")
+                    emit(PlaybackStateFailed(track: track, reason: reason))
+                    completionHandler(LoadResultFailed(reason: reason), nil)
+                    return
+                }
                 let durationMs = seconds.isFinite ? KotlinLong(value: Int64(seconds * 1000)) : nil
                 completionHandler(LoadResultLoaded(durationMs: durationMs), nil)
             } catch {

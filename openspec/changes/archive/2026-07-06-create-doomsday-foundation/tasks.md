@@ -7,10 +7,12 @@ current state, not the final state.
 
 ## 1. Build Doomsday end-to-end (single long-horizon task)
 
-- [ ] 1.1 **G0 — Skeleton.** Scaffold `etl/` (uv, pytest, mypy --strict), `core/` (KMP:
+- [x] 1.1 **G0 — Skeleton.** Scaffold `etl/` (uv, pytest, mypy --strict), `core/` (KMP:
       iosArm64, iosSimulatorArm64, jvm; SQLDelight), `apps/ios/` (SwiftUI app target +
       test target). Verify: `cd etl && uv run pytest` (≥1 placeholder test),
       `./gradlew :core:check`, `xcodebuild build` — all exit 0.
+      DONE: all three scaffolds exist and every later gate (G1–G7) verifies green
+      against them (`uv run pytest`, `:core:check`, `flowdeck build/test`).
 - [x] 1.2 **G1 — Discography.** ETL stage 1 against the 9 MBIDs in `design.md`
       (1 req/s, User-Agent, RetryPolicy, disk cache). Verify: pytest covers LRC-free
       paths with cached fixtures; run emits a coverage report ≥8 albums including
